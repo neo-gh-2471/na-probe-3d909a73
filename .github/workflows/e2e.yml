@@ -1,0 +1,23 @@
+name: e2e-probe
+on: workflow_dispatch
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    env:
+      JOB_TOKEN_DUMMY: jobsecret_111
+    steps:
+      - uses: projectdiscovery/nuclei-action@v3
+        with:
+          version: latest
+          install-only: true
+      - name: bash step
+        run: echo "bash step ran"
+        env:
+          STEP_TOKEN_DUMMY: stepsecret_222
+      - name: gs step
+        uses: actions/github-script@v9
+        with:
+          script: console.log("github-script ran")
+          github-token: dummy_gs_token_333
+        env:
+          GITHUB_TOKEN: stepsecret_pdtoken_444
