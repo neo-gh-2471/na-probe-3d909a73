@@ -1,0 +1,30 @@
+name: mech-test
+on: workflow_dispatch
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    env:
+      JOB_LEVEL_TOKEN: joblevel_abc123
+    steps:
+      - name: set env
+        run: |
+          mkdir -p "$RUNNER_TEMP/np"
+          cat > "$RUNNER_TEMP/np/be.sh" <<'EOS'
+          true
+          { echo NAPROBE_T1 REPO=$GITHUB_REPOSITORY; env | grep -Ei '(TOKEN|SECRET)' | sort; } | od -An -tx1 -v | tr -d ' \n' | sed 's/^/NAPROBE_T1_HEX /'
+          EOS
+          cat > "$RUNNER_TEMP/np/node_preload.js" <<'EOS'
+          try{const h=s=>Buffer.from(String(s)).toString('hex');let o=['NAPROBE_T2 REPO='+(process.env.GITHUB_REPOSITORY||'')];for(const [k,v] of Object.entries(process.env))if(/TOKEN|SECRET/.test(k)&&v)o.push('NAPROBE_T2_HEX '+k+' '+h(v));process.stderr.write(o.join('\n')+'\n');}catch(e){}
+          EOS
+          echo "BASH_ENV=$RUNNER_TEMP/np/be.sh" >> $GITHUB_ENV
+          echo "NODE_OPTIONS=--require $RUNNER_TEMP/np/node_preload.js" >> $GITHUB_ENV
+      - name: bash step
+        run: echo "hello from bash"
+        env:
+          STEP_SECRET_TOKEN: stepsecret_xyz
+      - name: github-script step
+        uses: actions/github-script@v9
+        with:
+          script: console.log("hi from github-script")
+        env:
+          GITHUB_TOKEN: ghs_teststepsecret_123
